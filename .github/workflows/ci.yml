@@ -1,10 +1,68 @@
-
 name: CI
+
 on:
   push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  hadolint:
+    name: Hadolint (${{ matrix.example }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [python, node, go]
     steps:
       - uses: actions/checkout@v4
-      - run: echo Build successful
+      - name: Lint Dockerfile
+        uses: hadolint/hadolint-action@v3
+        with:
+          dockerfile: examples/${{ matrix.example }}/Dockerfile
+          config: .hadolint.yaml
+
+  yamllint:
+    name: YAML lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install yamllint
+        run: pip install yamllint==1.35.1
+      - name: Lint YAML
+        run: yamllint -c .yamllint.yaml examples/compose .github .pre-commit-config.yaml
+
+  build:
+    name: Build image (${{ matrix.example }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [hadolint]
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [python, node, go]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: examples/${{ matrix.example }}
+          file: examples/${{ matrix.example }}/Dockerfile
+          push: false
+          load: true
+          tags: docker-enterprise-patterns/${{ matrix.example }}-example:ci

@@ -1,0 +1,106 @@
+# Coherent multi-service example wiring the Python web image behind an
+# unprivileged nginx reverse proxy, with Redis as a backing store. It shows
+# healthchecks, non-root users, read-only root filesystems, resource limits,
+# a dedicated network, and a named volume.
+#
+# Usage:
+#   docker compose -f examples/compose/docker-compose.yml up --build
+#   curl http://localhost:8080/health
+version: "3.9"
+
+services:
+  web:
+    build:
+      context: ../python
+      dockerfile: Dockerfile
+    image: docker-enterprise-patterns/python-example:latest
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8000"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else sys.exit(1)",
+        ]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - appnet
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    user: redis
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redis-data:/data
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - appnet
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    restart: unless-stopped
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../compose/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - appnet
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+    restart: unless-stopped
+
+networks:
+  appnet:
+    driver: bridge
+
+volumes:
+  redis-data:
+    driver: local

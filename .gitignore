@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+npm-debug.log*
+*.log
+
+# Go
+bin/
+dist/
+*.test
+/examples/go/go-example
+
+# Docker / build artifacts
+*.tar
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

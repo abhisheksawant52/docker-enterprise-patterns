@@ -1,0 +1,10 @@
+.git
+.gitignore
+*.log
+.env
+bin/
+dist/
+go-example
+Dockerfile
+.dockerignore
+README.md

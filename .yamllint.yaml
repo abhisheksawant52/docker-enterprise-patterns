@@ -1,0 +1,17 @@
+# yamllint configuration — https://yamllint.readthedocs.io/
+extends: default
+
+rules:
+  document-start: disable
+  line-length:
+    max: 120
+    level: warning
+  truthy:
+    # Allow GitHub Actions' `on:` key without warnings.
+    allowed-values: ["true", "false", "on", "off"]
+    check-keys: true
+  comments:
+    min-spaces-from-content: 1
+
+ignore: |
+  node_modules/

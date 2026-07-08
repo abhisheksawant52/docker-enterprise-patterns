@@ -1,0 +1,26 @@
+# hadolint configuration — https://github.com/hadolint/hadolint
+#
+# Fail the lint run on warnings or worse; style-level info is advisory.
+failure-threshold: warning
+
+# Registries images are allowed to be pulled from. Anything else raises DL3026.
+trustedRegistries:
+  - docker.io
+  - gcr.io
+  - ghcr.io
+
+ignored:
+  # DL3008 — pinning apt package versions. The examples deliberately keep apt
+  # usage minimal (slim/distroless bases), so version pinning noise is not
+  # worth the maintenance churn in these teaching Dockerfiles.
+  - DL3008
+  # DL3059 — "multiple consecutive RUN". A couple of examples group related
+  # commands across lines for readability; consolidation is documented in
+  # docs/patterns.md rather than enforced here.
+  - DL3059
+
+# Treat these otherwise-info rules as warnings so they surface in CI.
+override:
+  warning:
+    - DL3042  # avoid caching pip downloads (use --no-cache-dir)
+    - DL3045  # COPY to a relative destination without a WORKDIR set
