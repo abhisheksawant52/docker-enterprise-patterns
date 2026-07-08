@@ -4,7 +4,7 @@
 # Stage 1 — builder: create an isolated virtualenv with all dependencies.
 # Kept separate so build tooling never ships in the runtime image.
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.14-slim-bookworm AS builder
 
 # Fail fast and avoid interactive prompts / .pyc noise during the build.
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,7 +22,7 @@ RUN python -m venv /opt/venv \
 # ---------------------------------------------------------------------------
 # Stage 2 — runtime: minimal slim base, non-root user, only the venv + source.
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.14-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
