@@ -4,7 +4,7 @@
 # Stage 1 — builder: compile a fully static binary (CGO disabled) so it can run
 # on a scratch/distroless base with no libc.
 # ---------------------------------------------------------------------------
-FROM golang:1.22-bookworm AS builder
+FROM golang:1.25-bookworm AS builder
 
 ENV CGO_ENABLED=0 \
     GOOS=linux
